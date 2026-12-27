@@ -7,7 +7,7 @@
 <title>Fridge test</title>
 <!--
 Written for an old browser on purpose (Chrome 76 or older), so: no optional chaining, no clamp()/min(),
-no flex gap, no light-dark(). Nothing is loaded from elsewhere and nothing is sent anywhere.
+no flex gap, no light-dark(). The only other files are simmer.mp4 and simmer.webm beside this page; nothing is sent anywhere.
 -->
 <style>
 *{box-sizing:border-box}
@@ -43,9 +43,12 @@ dt{color:#7a4a63}
 dd{margin:0;font-weight:600;word-wrap:break-word;overflow-wrap:break-word}
 #say{font-size:26px;margin:0 0 14px}
 #reset{align-self:flex-start;background:#ead9c4;border-radius:14px;padding:16px 24px;margin-top:24px;min-height:60px}
-#awake{align-self:stretch;background:#b3261e;color:#fff;border-radius:18px;min-height:80px;font-size:28px;font-weight:700;padding:12px 20px}
-#awake.on{background:#2f1626}
-#awakesay{font-size:22px;margin:10px 0 8px;min-height:30px}
+.way{align-self:stretch;background:#b3261e;color:#fff;border-radius:18px;min-height:80px;font-size:28px;font-weight:700;padding:12px 20px}
+.way.on{background:#2f1626}
+.way.no{background:#ead9c4;color:#2f1626}
+#vid{display:block;width:100%;border-radius:18px;background:#2f1626;margin:4px 0 20px}
+#vid[hidden]{display:none}
+.waysay{font-size:22px;margin:10px 0 8px;min-height:30px}
 @media (min-width:900px) and (orientation:portrait){
  header{padding:56px 56px 0}h1{font-size:76px}header svg{height:400px}nav{padding:28px 56px}nav button{min-height:88px;font-size:32px}
  main{padding:52px 56px}.count{font-size:34px}h2{font-size:80px}#text{font-size:60px}.go button{min-height:140px;font-size:46px}
@@ -76,7 +79,7 @@ dd{margin:0;font-weight:600;word-wrap:break-word;overflow-wrap:break-word}
  <section id="steps" class="on"><div class="count" id="count"></div><h2 id="title"></h2><p id="text"></p>
   <div class="go"><button id="back">Back</button><button id="next" class="next">Next step</button></div></section>
  <section id="ings"></section>
- <section id="check"><p id="say">Take a photo of this screen when you finish the test. Nothing here is sent anywhere.</p><button id="awake" aria-pressed="false">Keep the screen on</button><p id="awakesay" role="status"></p><dl id="out"></dl><button id="reset">Start the test again</button></section>
+ <section id="check"><p id="say">Take a photo of this screen when you finish the test. Nothing here is sent anywhere.</p><button id="awake" class="way" aria-pressed="false">Keep the screen on</button><p id="awakesay" class="waysay" role="status"></p><button id="play" class="way" aria-pressed="false">Play a video to keep it on</button><p id="playsay" class="waysay" role="status"></p><video id="vid" loop playsinline preload="none" hidden><source src="simmer.mp4" type="video/mp4"><source src="simmer.webm" type="video/webm"></video><dl id="out"></dl><button id="reset">Start the test again</button></section>
 </main>
 </div>
 <script>
@@ -105,15 +108,28 @@ var lock=null,lockSince=0,want=false;
 if(!S.awake)S.awake={best:0,note:'Not tried yet'};
 function held(){var s=lock?Math.round((Date.now()-lockSince)/1000):0;if(s>S.awake.best)S.awake.best=s;return s}
 function lockText(){var s=held();return (lock?'On now, for '+dur(s):S.awake.note)+(S.awake.best?'. Longest: '+dur(S.awake.best):'')}
-function lockShow(){var b=$('awake');b.className=want?'on':'';b.setAttribute('aria-pressed',want?'true':'false');b.textContent=want?'Stop keeping the screen on':'Keep the screen on';$('awakesay').textContent=lock?'On. Leave the fridge alone and see if the screensaver still comes.':want?S.awake.note:''}
+function lockShow(){var b=$('awake'),no=!want&&S.awake.no;b.className='way'+(want?' on':no?' no':'');b.setAttribute('aria-pressed',want?'true':'false');
+ b.textContent=want?'Stop keeping the screen on':no?'Not allowed. Tap to ask again':'Keep the screen on';
+ $('awakesay').textContent=lock?'On. Leave the fridge alone and see if the screensaver still comes.':want?S.awake.note:no?S.awake.note+'. Try the video below instead.':''}
 function lockAsk(){
- if(!navigator.wakeLock){want=false;S.awake.note='This browser cannot do it';lockShow();$('awakesay').textContent=S.awake.note;return}
+ if(!navigator.wakeLock){want=false;S.awake.no=true;S.awake.note='This browser cannot do it';save();lockShow();results();return}
  navigator.wakeLock.request('screen').then(function(l){
   if(!want||lock){l.release();return}
-  lock=l;lockSince=Date.now();S.awake.note='On';
+  lock=l;lockSince=Date.now();S.awake.no=false;S.awake.note='On';
   l.addEventListener('release',function(){if(lock!==l)return;var s=held();lock=null;S.awake.note=want?'The fridge ended it after '+dur(s):'Turned off by hand after '+dur(s);save();lockShow();results()});
   save();lockShow();results()
- },function(e){S.awake.note='Refused by the fridge ('+(e&&e.name||'no reason given')+')';save();lockShow();results()})}
+ },function(e){want=false;S.awake.no=true;S.awake.note='Refused by the fridge ('+(e&&e.name||'no reason given')+')';save();lockShow();results()})}
+/* Play a video: browsers normally keep the screen on while a video with sound plays. This one has a silent sound track. */
+var vid=$('vid'),vidWant=false,vidSince=0;
+if(!S.vid)S.vid={best:0,note:'Not tried yet'};
+function vidHeld(){var s=vidSince?Math.round((Date.now()-vidSince)/1000):0;if(s>S.vid.best)S.vid.best=s;return s}
+function vidText(){var s=vidHeld();return (vidSince?'Playing now, for '+dur(s):S.vid.note)+(S.vid.best?'. Longest: '+dur(S.vid.best):'')+(S.vid.cut&&S.vid.cut!==S.vid.note?'. Before that: '+S.vid.cut.charAt(0).toLowerCase()+S.vid.cut.slice(1):'')}
+function vidShow(){var b=$('play');b.className='way'+(vidWant?' on':'');b.setAttribute('aria-pressed',vidWant?'true':'false');b.textContent=vidWant?'Stop the video':'Play a video to keep it on';vid.hidden=!vidWant;
+ $('playsay').textContent=vidSince?'Playing. Leave this screen as it is and see if the screensaver still comes.':vidWant||S.vid.bad?S.vid.note:''}
+function vidEnd(why){if(!vidSince)return;var s=vidHeld();vidSince=0;S.vid.note=why+' after '+dur(s);if(vidWant)S.vid.cut=S.vid.note;save();vidShow();results()}
+function vidPlay(){var p=vid.play();if(p&&p.catch)p.catch(function(e){if(!vidWant||e&&e.name==='AbortError')return;vidWant=false;S.vid.bad=true;S.vid.note='The video would not play ('+(e&&e.name||'no reason given')+')';save();vidShow();results()})}
+vid.addEventListener('playing',function(){if(!vidSince&&vidWant&&!document.hidden){vidSince=Date.now();S.vid.bad=false;S.vid.note='Playing';vidShow();vid.scrollIntoView({block:'center'});results()}});
+vid.addEventListener('pause',function(){vidEnd(vidWant?'The fridge paused it':'Stopped by hand')});
 function results(){
  var ua=navigator.userAgent,ch=/Chrome\/(\d+)/.exec(ua),fh=/Family ?Hub[ \/]?([\d.]*)/i.exec(ua),has=function(p,v){return !!(window.CSS&&CSS.supports&&CSS.supports(p,v))};
  var mod='noModule' in document.createElement('script');
@@ -129,6 +145,8 @@ function results(){
  ['Longest pause without a reload',S.gap>15?dur(S.gap):'None yet'],
  ['Hidden and shown again',S.hid+(S.hid===1?' time':' times')],
  ['Keeping the screen on',lockText()],
+ ['Playing a video',vidText()],
+ ['Test page version','3'],
  ['Newer features','Modules '+(mod?'yes':'no')+', modern layout '+(has('width','clamp(1px,2px,3px)')?'yes':'no')+', keep screen on '+('wakeLock' in navigator?'yes':'no')],
  ['Full browser name',ua]];
  var d=$('out');d.textContent='';
@@ -140,12 +158,13 @@ $('shrooms').innerHTML=[[130,128,1],[205,112,1.1],[290,140,1.25],[375,120,1.05],
 $('next').onclick=function(){S.step=(S.step+1)%STEPS.length;step();save()};
 $('back').onclick=function(){if(S.step){S.step--;step();save()}};
 ['steps','ings','check'].forEach(function(k){$('t-'+k).onclick=function(){tab(k)}});
+$('play').onclick=function(){vidWant=!vidWant;if(vidWant){S.vid.note='Starting';vidShow();vidPlay()}else{vid.pause();vidShow()}};
 $('awake').onclick=function(){want=!want;lockShow();if(want)lockAsk();else if(lock)lock.release()};
 $('reset').onclick=function(){try{localStorage.removeItem(KEY)}catch(e){}S={step:0,ticks:{},tab:'steps',first:Date.now(),loads:0,gap:0,beat:Date.now(),hid:0,lastAway:0};save();location.reload()};
-document.addEventListener('visibilitychange',function(){if(!document.hidden){S.hid++;beat();if(want&&!lock)lockAsk()}});
-function beat(){var t=Date.now(),g=Math.round((t-S.beat)/1000);held();if(g>S.gap)S.gap=g;S.beat=t;save();if(S.tab==='check')results()}
+document.addEventListener('visibilitychange',function(){if(document.hidden)vidEnd('Screensaver or another screen came');else{if(vidWant){vidShow();if(vid.paused)vidPlay();else vidSince=Date.now()}S.hid++;beat();if(want&&!lock)lockAsk()}});
+function beat(){var t=Date.now(),g=Math.round((t-S.beat)/1000);held();vidHeld();if(g>S.gap)S.gap=g;S.beat=t;save();if(S.tab==='check')results()}
 document.addEventListener('keydown',function(){document.body.className='kb'});document.addEventListener('mousedown',function(){document.body.className=''});
-S.beat=now;step();tab(S.tab);setInterval(beat,5000);
+S.beat=now;lockShow();vidShow();step();tab(S.tab);setInterval(beat,5000);
 })();
 </script>
 </body>
