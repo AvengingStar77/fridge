@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Fridge test</title>
+<!--
+Written for an old browser on purpose (Chrome 76 or older), so: no optional chaining, no clamp()/min(),
+no flex gap, no light-dark(). Nothing is loaded from elsewhere and nothing is sent anywhere.
+-->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#2f1626;color:#fff;font-family:"SamsungOne","Samsung Sans",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:20px;line-height:1.35;-webkit-tap-highlight-color:transparent}
+button:focus{outline:none}
+button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer;touch-action:manipulation}
+body.kb button:focus{outline:4px solid #ffc94d;outline-offset:3px}
+#app{min-height:100%;display:flex;flex-direction:column}
+header{padding:32px 32px 0;flex:none}
+h1{font-size:46px;line-height:1.05;margin:0;font-weight:700}
+header svg{display:block;width:100%;height:230px;margin-top:10px}
+nav{display:grid;grid-template-columns:1fr 1fr 1fr;grid-gap:12px;padding:20px 32px;flex:none}
+nav button{min-height:64px;border-radius:14px;background:#4b2740;font-weight:600;padding:8px}
+nav button.on{background:#ffc94d;color:#2f1626}
+main{flex:1;background:#fff8ec;color:#2f1626;padding:36px 32px;display:flex;flex-direction:column}
+section{display:none;flex:1;flex-direction:column}
+section.on{display:flex}
+.count{color:#7a4a63;font-weight:600;font-size:22px}
+h2{font-size:48px;line-height:1.08;margin:6px 0 18px}
+#text{font-size:38px;line-height:1.35;margin:0;flex:1}
+.go{display:grid;grid-template-columns:1fr 2fr;grid-gap:16px;margin-top:32px}
+.go button{min-height:96px;border-radius:18px;font-size:32px;font-weight:700;background:#ead9c4}
+.go button.next{background:#b3261e;color:#fff}
+.go button[disabled]{opacity:.4}
+.ing{display:block;position:relative;width:100%;min-height:78px;text-align:left;background:none;padding:16px 0 16px 64px;border-bottom:2px solid #ead9c4;font-size:30px;line-height:1.2}
+.ing i{position:absolute;left:0;top:50%;margin-top:-22px;width:44px;height:44px;border:4px solid #7a4a63;border-radius:12px}
+.ing.on i{background:#b3261e;border-color:#b3261e;box-shadow:inset 0 0 0 6px #fff8ec}
+.ing.on span{text-decoration:line-through;color:#7a4a63}
+dl{margin:0;font-size:24px}
+dl div{padding:12px 0;border-bottom:2px solid #ead9c4}
+dt{color:#7a4a63}
+dd{margin:0;font-weight:600;word-wrap:break-word;overflow-wrap:break-word}
+#say{font-size:26px;margin:0 0 14px}
+#reset{align-self:flex-start;background:#ead9c4;border-radius:14px;padding:16px 24px;margin-top:24px;min-height:60px}
+@media (min-width:900px) and (orientation:portrait){
+ header{padding:56px 56px 0}h1{font-size:76px}header svg{height:400px}nav{padding:28px 56px}nav button{min-height:88px;font-size:32px}
+ main{padding:52px 56px}.count{font-size:34px}h2{font-size:80px}#text{font-size:60px}.go button{min-height:140px;font-size:46px}
+ .ing{font-size:44px;padding:20px 0 20px 68px}dl{display:grid;grid-template-columns:1fr 1fr;grid-column-gap:36px}dl div:last-child{grid-column:1/3}dl{font-size:28px}#say{font-size:36px}#reset{font-size:30px}}
+@media (max-width:480px){
+ body{font-size:16px}header{padding:20px 18px 0}h1{font-size:34px}header svg{height:140px}nav{padding:14px 18px;grid-gap:8px}nav button{min-height:52px}
+ main{padding:22px 18px}h2{font-size:32px}#text{font-size:25px}.count{font-size:17px}.go button{min-height:68px;font-size:22px}.ing{font-size:21px;min-height:60px;padding:8px 0 8px 58px}dl{font-size:17px}#say{font-size:19px}}
+@media (orientation:landscape) and (min-width:700px){
+ #app{display:grid;grid-template-columns:38% 62%;grid-template-rows:1fr auto}main{grid-column:2;grid-row:1/3}nav{align-self:end}header svg{height:auto}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <h1>Garlic butter mushrooms</h1>
+ <svg viewBox="0 0 600 260" aria-hidden="true">
+  <ellipse cx="270" cy="206" rx="230" ry="26" fill="#1f0d19"/>
+  <path d="M470 122l118-32c10-2 14 16 4 20l-112 38z" fill="#171017"/>
+  <ellipse cx="270" cy="150" rx="224" ry="74" fill="#171017"/>
+  <ellipse cx="270" cy="142" rx="204" ry="60" fill="#3a2b2f"/>
+  <ellipse cx="270" cy="148" rx="184" ry="48" fill="#c98a2b"/>
+  <g id="shrooms"></g>
+  <g fill="#5fa04a"><circle cx="205" cy="172" r="5"/><circle cx="318" cy="112" r="5"/><circle cx="372" cy="166" r="6"/><circle cx="150" cy="140" r="5"/><circle cx="262" cy="182" r="5"/></g>
+ </svg>
+</header>
+<nav><button id="t-steps" class="on">Steps</button><button id="t-ings">Ingredients</button><button id="t-check">Test results</button></nav>
+<main>
+ <section id="steps" class="on"><div class="count" id="count"></div><h2 id="title"></h2><p id="text"></p>
+  <div class="go"><button id="back">Back</button><button id="next" class="next">Next step</button></div></section>
+ <section id="ings"></section>
+ <section id="check"><p id="say">Take a photo of this screen when you finish the test. Nothing here is sent anywhere.</p><dl id="out"></dl><button id="reset">Start the test again</button></section>
+</main>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var STEPS=[
+['Prep','Wipe the mushrooms clean, don\u2019t wash them. Tear the oyster mushrooms and slice the rest about 1 cm thick.'],
+['Sear','Heat the olive oil in a large pan over high heat. Add the mushrooms in one layer and leave them for about 3 minutes, until deep golden underneath.'],
+['Toss and brown','Toss and cook for about 4 minutes, until browned on all sides and the liquid has gone.'],
+['Aromatics','Lower the heat to medium. Add the butter, shallot, garlic and thyme. Stir for about 1\u00bd minutes, until the shallot is soft.'],
+['Finish','Add the soy sauce and lemon juice. Season, toss, and scatter the parsley over. Serve hot.']];
+var INGS=['500 g mixed mushrooms','2 tbsp olive oil','2 tbsp butter','3 garlic cloves, sliced','1 shallot, finely chopped','1 tbsp fresh thyme','1 tsp soy sauce','1 tsp lemon juice','2 tbsp chopped parsley','Salt and black pepper'];
+var KEY='fridge-test-1',now=Date.now(),canSave=false,S=null;
+try{localStorage.setItem(KEY+'-t','1');canSave=localStorage.getItem(KEY+'-t')==='1';S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(!S||typeof S!=='object')S={step:0,ticks:{},tab:'steps',first:now,loads:0,gap:0,beat:now,hid:0};
+var away=S.loads?Math.round((now-S.beat)/1000):0;
+S.loads++;S.lastAway=S.loads>1?away:0;
+document.cookie='fridgetest=1; max-age=2592000; path=/';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function dur(s){return s<60?s+' seconds':s<5400?Math.round(s/60)+' minutes':Math.round(s/360)/10+' hours'}
+function step(){var i=S.step,p=STEPS[i];$('count').textContent='Step '+(i+1)+' of '+STEPS.length;$('title').textContent=p[0];$('text').textContent=p[1];
+ $('back').disabled=i===0;$('next').textContent=i===STEPS.length-1?'Start again':'Next step'}
+function tab(t){S.tab=t;['steps','ings','check'].forEach(function(k){$(k).className=k===t?'on':'';$('t-'+k).className=k===t?'on':''});if(t==='check')results();save()}
+function results(){
+ var ua=navigator.userAgent,ch=/Chrome\/(\d+)/.exec(ua),fh=/Family ?Hub[ \/]?([\d.]*)/i.exec(ua),has=function(p,v){return !!(window.CSS&&CSS.supports&&CSS.supports(p,v))};
+ var mod='noModule' in document.createElement('script');
+ var rows=[
+ ['Fridge software seen by the page',fh?'Family Hub '+(fh[1]||'(no number)'):'Not a Family Hub browser'],
+ ['Browser engine',ch?'Chrome '+ch[1]:'Unknown'],
+ ['Page size',window.innerWidth+' \u00d7 '+window.innerHeight+' at scale '+(window.devicePixelRatio||1)],
+ ['Touch',(navigator.maxTouchPoints||'ontouchstart' in window)?'Yes':'No'],
+ ['Remembers things after closing',canSave?(S.loads>1?'Yes, it did':'Allowed. Close and reopen the page to prove it'):'No'],
+ ['Cookies',document.cookie.indexOf('fridgetest=1')>-1?'Yes':'No'],
+ ['Times the page was opened or reloaded',String(S.loads)],
+ ['Time away before the last reload',S.loads>1?dur(S.lastAway):'Not reloaded yet'],
+ ['Longest pause without a reload',S.gap>15?dur(S.gap):'None yet'],
+ ['Hidden and shown again',S.hid+(S.hid===1?' time':' times')],
+ ['Newer features','Modules '+(mod?'yes':'no')+', modern layout '+(has('width','clamp(1px,2px,3px)')?'yes':'no')+', keep screen on '+('wakeLock' in navigator?'yes':'no')],
+ ['Full browser name',ua]];
+ var d=$('out');d.textContent='';
+ rows.forEach(function(r){var b=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=r[0];v.textContent=r[1];b.appendChild(t);b.appendChild(v);d.appendChild(b)})}
+INGS.forEach(function(n,i){var b=document.createElement('button'),k=document.createElement('i'),s=document.createElement('span');b.className='ing'+(S.ticks[i]?' on':'');b.setAttribute('aria-pressed',S.ticks[i]?'true':'false');s.textContent=n;b.appendChild(k);b.appendChild(s);
+ b.onclick=function(){S.ticks[i]=!S.ticks[i];b.className='ing'+(S.ticks[i]?' on':'');b.setAttribute('aria-pressed',S.ticks[i]?'true':'false');save()};$('ings').appendChild(b)});
+$('shrooms').innerHTML=[[130,128,1],[205,112,1.1],[290,140,1.25],[375,120,1.05],[180,160,.95],[345,172,.9],[425,150,.85],[245,168,.8]].map(function(m){
+ return '<g transform="translate('+m[0]+' '+m[1]+') scale('+m[2]+')"><path d="M-12 4h24l4 22c-8 6-24 6-32 0z" fill="#f6dfb8"/><path d="M-38 8c0-24 17-37 38-37s38 13 38 37c-20 8-56 8-76 0z" fill="#a9632f"/><path d="M-24-4c4-10 11-15 20-17" stroke="#dba067" stroke-width="5" fill="none" stroke-linecap="round"/></g>'}).join('');
+$('next').onclick=function(){S.step=(S.step+1)%STEPS.length;step();save()};
+$('back').onclick=function(){if(S.step){S.step--;step();save()}};
+['steps','ings','check'].forEach(function(k){$('t-'+k).onclick=function(){tab(k)}});
+$('reset').onclick=function(){try{localStorage.removeItem(KEY)}catch(e){}S={step:0,ticks:{},tab:'steps',first:Date.now(),loads:0,gap:0,beat:Date.now(),hid:0,lastAway:0};save();location.reload()};
+document.addEventListener('visibilitychange',function(){if(!document.hidden){S.hid++;beat()}});
+function beat(){var t=Date.now(),g=Math.round((t-S.beat)/1000);if(g>S.gap)S.gap=g;S.beat=t;save();if(S.tab==='check')results()}
+document.addEventListener('keydown',function(){document.body.className='kb'});document.addEventListener('mousedown',function(){document.body.className=''});
+S.beat=now;step();tab(S.tab);setInterval(beat,5000);
+})();
+</script>
+</body>
+</html>
