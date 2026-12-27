@@ -43,6 +43,9 @@ dt{color:#7a4a63}
 dd{margin:0;font-weight:600;word-wrap:break-word;overflow-wrap:break-word}
 #say{font-size:26px;margin:0 0 14px}
 #reset{align-self:flex-start;background:#ead9c4;border-radius:14px;padding:16px 24px;margin-top:24px;min-height:60px}
+#awake{align-self:stretch;background:#b3261e;color:#fff;border-radius:18px;min-height:80px;font-size:28px;font-weight:700;padding:12px 20px}
+#awake.on{background:#2f1626}
+#awakesay{font-size:22px;margin:10px 0 8px;min-height:30px}
 @media (min-width:900px) and (orientation:portrait){
  header{padding:56px 56px 0}h1{font-size:76px}header svg{height:400px}nav{padding:28px 56px}nav button{min-height:88px;font-size:32px}
  main{padding:52px 56px}.count{font-size:34px}h2{font-size:80px}#text{font-size:60px}.go button{min-height:140px;font-size:46px}
@@ -73,7 +76,7 @@ dd{margin:0;font-weight:600;word-wrap:break-word;overflow-wrap:break-word}
  <section id="steps" class="on"><div class="count" id="count"></div><h2 id="title"></h2><p id="text"></p>
   <div class="go"><button id="back">Back</button><button id="next" class="next">Next step</button></div></section>
  <section id="ings"></section>
- <section id="check"><p id="say">Take a photo of this screen when you finish the test. Nothing here is sent anywhere.</p><dl id="out"></dl><button id="reset">Start the test again</button></section>
+ <section id="check"><p id="say">Take a photo of this screen when you finish the test. Nothing here is sent anywhere.</p><button id="awake" aria-pressed="false">Keep the screen on</button><p id="awakesay" role="status"></p><dl id="out"></dl><button id="reset">Start the test again</button></section>
 </main>
 </div>
 <script>
@@ -97,6 +100,20 @@ function dur(s){return s<60?s+' seconds':s<5400?Math.round(s/60)+' minutes':Math
 function step(){var i=S.step,p=STEPS[i];$('count').textContent='Step '+(i+1)+' of '+STEPS.length;$('title').textContent=p[0];$('text').textContent=p[1];
  $('back').disabled=i===0;$('next').textContent=i===STEPS.length-1?'Start again':'Next step'}
 function tab(t){S.tab=t;['steps','ings','check'].forEach(function(k){$(k).className=k===t?'on':'';$('t-'+k).className=k===t?'on':''});if(t==='check')results();save()}
+/* Keep the screen on: asks the browser for a screen wake lock, and notes how long the browser held it. */
+var lock=null,lockSince=0,want=false;
+if(!S.awake)S.awake={best:0,note:'Not tried yet'};
+function held(){var s=lock?Math.round((Date.now()-lockSince)/1000):0;if(s>S.awake.best)S.awake.best=s;return s}
+function lockText(){var s=held();return (lock?'On now, for '+dur(s):S.awake.note)+(S.awake.best?'. Longest: '+dur(S.awake.best):'')}
+function lockShow(){var b=$('awake');b.className=want?'on':'';b.setAttribute('aria-pressed',want?'true':'false');b.textContent=want?'Stop keeping the screen on':'Keep the screen on';$('awakesay').textContent=lock?'On. Leave the fridge alone and see if the screensaver still comes.':want?S.awake.note:''}
+function lockAsk(){
+ if(!navigator.wakeLock){want=false;S.awake.note='This browser cannot do it';lockShow();$('awakesay').textContent=S.awake.note;return}
+ navigator.wakeLock.request('screen').then(function(l){
+  if(!want||lock){l.release();return}
+  lock=l;lockSince=Date.now();S.awake.note='On';
+  l.addEventListener('release',function(){if(lock!==l)return;var s=held();lock=null;S.awake.note=want?'The fridge ended it after '+dur(s):'Turned off by hand after '+dur(s);save();lockShow();results()});
+  save();lockShow();results()
+ },function(e){S.awake.note='Refused by the fridge ('+(e&&e.name||'no reason given')+')';save();lockShow();results()})}
 function results(){
  var ua=navigator.userAgent,ch=/Chrome\/(\d+)/.exec(ua),fh=/Family ?Hub[ \/]?([\d.]*)/i.exec(ua),has=function(p,v){return !!(window.CSS&&CSS.supports&&CSS.supports(p,v))};
  var mod='noModule' in document.createElement('script');
@@ -111,6 +128,7 @@ function results(){
  ['Time away before the last reload',S.loads>1?dur(S.lastAway):'Not reloaded yet'],
  ['Longest pause without a reload',S.gap>15?dur(S.gap):'None yet'],
  ['Hidden and shown again',S.hid+(S.hid===1?' time':' times')],
+ ['Keeping the screen on',lockText()],
  ['Newer features','Modules '+(mod?'yes':'no')+', modern layout '+(has('width','clamp(1px,2px,3px)')?'yes':'no')+', keep screen on '+('wakeLock' in navigator?'yes':'no')],
  ['Full browser name',ua]];
  var d=$('out');d.textContent='';
@@ -122,9 +140,10 @@ $('shrooms').innerHTML=[[130,128,1],[205,112,1.1],[290,140,1.25],[375,120,1.05],
 $('next').onclick=function(){S.step=(S.step+1)%STEPS.length;step();save()};
 $('back').onclick=function(){if(S.step){S.step--;step();save()}};
 ['steps','ings','check'].forEach(function(k){$('t-'+k).onclick=function(){tab(k)}});
+$('awake').onclick=function(){want=!want;lockShow();if(want)lockAsk();else if(lock)lock.release()};
 $('reset').onclick=function(){try{localStorage.removeItem(KEY)}catch(e){}S={step:0,ticks:{},tab:'steps',first:Date.now(),loads:0,gap:0,beat:Date.now(),hid:0,lastAway:0};save();location.reload()};
-document.addEventListener('visibilitychange',function(){if(!document.hidden){S.hid++;beat()}});
-function beat(){var t=Date.now(),g=Math.round((t-S.beat)/1000);if(g>S.gap)S.gap=g;S.beat=t;save();if(S.tab==='check')results()}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){S.hid++;beat();if(want&&!lock)lockAsk()}});
+function beat(){var t=Date.now(),g=Math.round((t-S.beat)/1000);held();if(g>S.gap)S.gap=g;S.beat=t;save();if(S.tab==='check')results()}
 document.addEventListener('keydown',function(){document.body.className='kb'});document.addEventListener('mousedown',function(){document.body.className=''});
 S.beat=now;step();tab(S.tab);setInterval(beat,5000);
 })();
